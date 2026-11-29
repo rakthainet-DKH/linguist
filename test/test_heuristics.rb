@@ -940,6 +940,28 @@ class TestHeuristics < Minitest::Test
     })
   end
 
+  def test_pl_perl_with_colon_dash_is_not_prolog
+    candidates = [Language["Prolog"], Language["Perl"], Language["Raku"]]
+    {
+      "Perl" => [
+        "use strict;\nmy $sign = $n > 0 ? 1 :-1;\n",
+        "use strict;\n$line =~ s/^:-//;\n",
+        "my $x = $ok ? $n :-1;\n",
+      ],
+      "Prolog" => [
+        "ancestor(X, Y) :- parent(X, Y).\n",
+        "go :- write(hi), nl.\n",
+        ":- use_module(library(lists)).\n",
+      ]
+    }.each do |language, sources|
+      sources.each do |source|
+        result = Heuristics.call(Blob.new("sample.pl", source), candidates)
+        expected = language == "Perl" && !source.include?("use strict") ? [] : [Language[language]]
+        assert_equal expected, result, "Failed for #{source.inspect}"
+      end
+    end
+  end
+
   def test_plist_by_heuristics
     assert_heuristics({
       "OpenStep Property List" => all_fixtures("OpenStep Property List", "*.plist"),

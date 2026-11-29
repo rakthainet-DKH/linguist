@@ -763,12 +763,13 @@ disambiguations:
     - language: Pickle
 - extensions: ['.pl']
   rules:
-  - language: Prolog
-    pattern: '^[^#]*:-'
   - language: Perl
     and:
       - negative_pattern: '^\s*use\s+v6\b'
       - named_pattern: perl
+  - language: Prolog
+    # A directive, or `:-` after a clause head (not Perl's `? 1 :-1` or `s/:-//`).
+    pattern: '^\s*:-|^[^#]*(?:\)|(?<![$@%\w])[a-z]\w*)\s*:-'
   - language: Raku
     named_pattern: raku
 - extensions: ['.plist']
