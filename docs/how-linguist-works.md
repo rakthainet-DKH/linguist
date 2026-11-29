@@ -7,14 +7,20 @@ Linguist starts by going through all the files in a repository and excludes all 
 If an [explicit language override](/docs/overrides.md#using-gitattributes) has been used, that language is used for the matching files.
 The language of each remaining file is then determined using the following strategies, in order, with each step either identifying the precise language or reducing the number of likely languages passed down to the next strategy:
 
-- Vim or Emacs modeline,
-- commonly used filename,
-- shell shebang,
-- file extension,
-- XML header,
-- man page section,
-- heuristics,
-- naïve Bayesian classification
+| # | Strategy | What it looks at | Defined in |
+|---|----------|------------------|------------|
+| 1 | Modeline | A Vim or Emacs modeline such as `# vim: set ft=ruby:` or `-*- mode: ruby -*-` | [`strategy/modeline.rb`](/lib/linguist/strategy/modeline.rb) |
+| 2 | Filename | Commonly used filenames such as `Makefile` or `Gemfile` | `filenames` in [`languages.yml`](/lib/linguist/languages.yml) |
+| 3 | Shebang | The interpreter on a `#!` line, such as `#!/usr/bin/env python3` | `interpreters` in [`languages.yml`](/lib/linguist/languages.yml) |
+| 4 | Extension | The file extension, such as `.rb` | `extensions` in [`languages.yml`](/lib/linguist/languages.yml) |
+| 5 | XML | An `<?xml` header in files without a more specific match | [`strategy/xml.rb`](/lib/linguist/strategy/xml.rb) |
+| 6 | Man page | A man page section extension such as `.1` or `.3pm` | [`strategy/manpage.rb`](/lib/linguist/strategy/manpage.rb) |
+| 7 | Heuristics | Regular expressions that disambiguate languages sharing an extension | [`heuristics.yml`](/lib/linguist/heuristics.yml) |
+| 8 | Classifier | A statistical classifier trained on the files in [`samples/`](/samples) | [`classifier.rb`](/lib/linguist/classifier.rb) |
+
+Detection stops as soon as a strategy returns exactly one language.
+If a strategy returns several candidates, only those candidates are passed to the next strategy.
+You can see which strategy determined the language of each file by running `github-linguist` with the [`--strategies`](/README.md#--strategies) flag.
 
 The result of this analysis is used to produce the language stats bar which displays the languages percentages for the files in the repository.
 The percentages are calculated based on the bytes of code for each language as reported by the [List Languages](https://docs.github.com/rest/reference/repos#list-repository-languages) API.
