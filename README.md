@@ -70,10 +70,24 @@ project.languages      #=> { "Ruby" => 119387 }
 
 ### Command line usage
 
+Linguist ships with two executables:
+
+- `github-linguist` - a human-friendly tool for inspecting a repository or a single file, described below.
+- [`git-linguist`](#git-linguist) - a lower-level tool that outputs JSON and caches results inside the Git directory, intended for scripting and integrations.
+
 The `github-linguist` executable operates in two distinct modes:
 
 1. **[Git Repository mode](#git-repository)** - Analyzes an entire Git repository (when given a directory path or no path)
 2. **[Single file mode](#single-file)** - Analyzes a specific file (when given a file path)
+
+| Option | Git Repository mode | Single file mode |
+|--------|---------------------|------------------|
+| [`--rev REV`](#--rev-rev) | Analyze a specific revision | Not applicable |
+| [`--breakdown`, `-b`](#--breakdown) | List files per language | No effect |
+| [`--strategies`, `-s`](#--strategies) | Show the detection strategy per file (implies `--breakdown`) | Show the detection strategy |
+| [`--json`, `-j`](#--json) | Output JSON | Output JSON |
+
+`--strategies` has no effect when combined with `--json`.
 
 #### Git Repository
 
@@ -97,7 +111,7 @@ $ github-linguist
 0.31%   1212       Dockerfile
 ```
 
-#### Additional options
+#### Repository options
 
 ##### `--rev REV`
 
@@ -234,13 +248,13 @@ grammars.yml: 884 lines (884 sloc)
   language:  YAML
 ```
 
-#### Additional options
+#### Single file options
 
-##### `--breakdown`
+##### `--breakdown` (single file)
 
 This flag has no effect in *Single file* mode.
 
-##### `--strategies`
+##### `--strategies` (single file)
 
 When using the `--strategies` or `-s` flag with a single file, you can see which detection method was used:
 
@@ -276,7 +290,7 @@ test.rb: 13 lines (11 sloc)
 
 Here, the `.rb` file would normally be detected as Ruby by the Extension strategy, but `.gitattributes` overrides it to be detected as Java instead.
 
-##### `--json`
+##### `--json` (single file)
 
 Using the `--json` flag will give you the output for a single file in JSON format:
 
@@ -330,6 +344,45 @@ ext/linguist/extconf.rb
 github-linguist.gemspec
 lib/linguist.rb
 …
+```
+
+### `git-linguist`
+
+`git-linguist` must be run from inside a Git repository and always outputs JSON.
+Results are cached in a `language-stats.cache` file in the Git directory (e.g. `.git/language-stats.cache`), so subsequent runs only analyze the files that changed since the cached commit.
+
+```text
+git-linguist [OPTIONS] stats|breakdown|dump-cache|clear|disable
+```
+
+| Command | Description |
+|---------|-------------|
+| `stats` | Print the number of bytes per language for the commit given with `--commit`. |
+| `breakdown` | Print the list of files per language for the commit given with `--commit`. |
+| `dump-cache` | Print the cached commit and language stats, if any. |
+| `clear` | Delete the cache file. |
+| `disable` | Freeze the current stats so they are no longer recomputed. Use `clear` to re-enable. |
+
+| Option | Description |
+|--------|-------------|
+| `-c`, `--commit=COMMIT` | Commit to analyze. Required for `stats` and `breakdown`. |
+| `-f`, `--force` | Ignore the cache and force a full rescan. |
+| `-t`, `--tree-size=NUMBER` | Maximum number of files scanned to detect languages (default: 100000). |
+
+For example:
+
+```bash
+git-linguist --commit=$(git rev-parse HEAD) stats
+```
+
+## Running from source
+
+To work on Linguist itself, see [Setting up a working environment](CONTRIBUTING.md#setting-up-a-working-environment). Once bootstrapped, you can run your local copy with:
+
+```bash
+script/bootstrap
+bundle exec bin/github-linguist --breakdown
+bundle exec rake test
 ```
 
 ## Contributing
